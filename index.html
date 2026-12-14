@@ -1,1 +1,1304 @@
-HTML
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>سيفك — تحميل فيديوهات تيك توك وإنستقرام</title>
+<meta name="description" content="حمّل فيديوهات تيك توك وإنستقرام بدون علامة مائية. سريع، مجاني، وبدون تطبيق." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  /* ============ الأساسيات ============ */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --accent: #25f4ee;
+    --accent-2: #fe2c55;
+    --accent-soft: rgba(37, 244, 238, .16);
+    --bg: #07070d;
+    --card: rgba(255, 255, 255, .045);
+    --card-hi: rgba(255, 255, 255, .085);
+    --line: rgba(255, 255, 255, .10);
+    --text: #f2f4fb;
+    --muted: #9aa2b8;
+    --radius: 22px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+
+  body[data-platform="instagram"] {
+    --accent: #f58529;
+    --accent-2: #dd2a7b;
+    --accent-soft: rgba(221, 42, 123, .18);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--accent-2); color: #fff; }
+
+  a { color: inherit; }
+
+  /* ============ الخلفية المتحركة ============ */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 90% at 80% -10%, rgba(40, 30, 80, .65), transparent 60%),
+      radial-gradient(100% 80% at 10% 10%, rgba(15, 40, 60, .5), transparent 55%),
+      var(--bg);
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: .5;
+    transition: background 900ms var(--ease);
+    animation: drift 22s var(--ease) infinite alternate;
+  }
+  .orb--1 {
+    width: 46vw; height: 46vw;
+    top: -12vw; inset-inline-end: -8vw;
+    background: radial-gradient(circle, var(--accent), transparent 65%);
+  }
+  .orb--2 {
+    width: 40vw; height: 40vw;
+    bottom: -14vw; inset-inline-start: -6vw;
+    background: radial-gradient(circle, var(--accent-2), transparent 65%);
+    animation-duration: 28s;
+    animation-delay: -6s;
+  }
+  .orb--3 {
+    width: 26vw; height: 26vw;
+    top: 40%; left: 45%;
+    background: radial-gradient(circle, #7b5cff, transparent 65%);
+    opacity: .32;
+    animation-duration: 34s;
+  }
+
+  @keyframes drift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(-4vw, 5vw, 0) scale(1.15); }
+  }
+
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .35;
+    background-image: radial-gradient(rgba(255,255,255,.10) 1px, transparent 1px);
+    background-size: 3px 3px;
+    mask-image: radial-gradient(120% 90% at 50% 0%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 20%, transparent 75%);
+  }
+
+  .spotlight {
+    position: fixed;
+    z-index: -1;
+    width: 520px; height: 520px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--accent-soft), transparent 62%);
+    transform: translate(-50%, -50%);
+    transition: opacity .4s ease, background 700ms var(--ease);
+    opacity: 0;
+  }
+
+  /* ============ الحاوية ============ */
+  .wrap {
+    width: min(1080px, calc(100% - 40px));
+    margin-inline: auto;
+  }
+
+  /* ============ الهيدر ============ */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(14px);
+    background: linear-gradient(to bottom, rgba(7,7,13,.86), rgba(7,7,13,.35));
+    border-bottom: 1px solid rgba(255,255,255,.05);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: 1.25rem;
+    text-decoration: none;
+    letter-spacing: -.5px;
+  }
+  .logo-mark {
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #07070d;
+    font-size: 1.15rem;
+    box-shadow: 0 8px 24px -8px var(--accent-2);
+    transition: transform .5s var(--ease), box-shadow .5s var(--ease);
+  }
+  .logo:hover .logo-mark { transform: rotate(-12deg) scale(1.06); }
+  .logo small {
+    display: block;
+    font-size: .62rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+  .nav { display: flex; align-items: center; gap: 8px; }
+  .nav a {
+    text-decoration: none;
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 100px;
+    transition: color .25s, background .25s;
+  }
+  .nav a:hover { color: var(--text); background: rgba(255,255,255,.06); }
+  @media (max-width: 720px) { .nav a:not(.nav-cta) { display: none; } }
+
+  .nav-cta {
+    color: #07070d !important;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+    font-weight: 800 !important;
+  }
+
+  /* ============ الهيرو ============ */
+  .hero {
+    padding: clamp(48px, 9vw, 96px) 0 24px;
+    text-align: center;
+  }
+
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 100px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.045);
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 26px;
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+    70% { box-shadow: 0 0 0 9px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  h1 {
+    margin: 0 auto 18px;
+    max-width: 100%;
+    font-size: clamp(1.85rem, 5vw, 3.4rem);
+    padding-inline: 4px;
+    line-height: 1.18;
+    font-weight: 900;
+    letter-spacing: -1.4px;
+  }
+  .grad {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transition: background 700ms var(--ease);
+    filter: saturate(1.15) brightness(1.1);
+  }
+
+  .lede {
+    max-width: 54ch;
+    margin: 0 auto 34px;
+    color: var(--muted);
+    font-size: clamp(.95rem, 2.2vw, 1.08rem);
+    line-height: 1.85;
+  }
+
+  /* ============ مبدّل المنصات ============ */
+  .switcher {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(360px, 100%);
+    margin: 0 auto 18px;
+    padding: 6px;
+    border-radius: 100px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.05);
+    backdrop-filter: blur(10px);
+  }
+  .switcher__thumb {
+    position: absolute;
+    inset-block: 6px;
+    inset-inline-start: 6px;
+    width: calc(50% - 6px);
+    border-radius: 100px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 30px -10px var(--accent-2);
+    transition: transform .55s var(--ease), background .55s var(--ease), box-shadow .55s var(--ease);
+    z-index: 0;
+  }
+  body[data-platform="instagram"] .switcher__thumb { transform: translateX(-100%); }
+
+  .switcher__btn {
+    position: relative;
+    z-index: 1;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 11px 8px;
+    border-radius: 100px;
+    font-family: inherit;
+    font-size: .92rem;
+    font-weight: 800;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: color .35s ease, transform .35s var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .switcher__btn svg { width: 17px; height: 17px; transition: transform .5s var(--ease); }
+  .switcher__btn:hover svg { transform: scale(1.18) rotate(-8deg); }
+  .switcher__btn[aria-selected="true"] { color: #07070d; }
+  .switcher__btn:active { transform: scale(.96); }
+
+  /* ============ بطاقة البحث ============ */
+  .search-card {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 10px;
+    border-radius: 26px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+    backdrop-filter: blur(18px);
+    box-shadow: 0 30px 70px -40px rgba(0,0,0,.9);
+    transition: border-color .4s ease, box-shadow .4s ease;
+  }
+  .search-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(120deg, var(--accent), transparent 40%, transparent 60%, var(--accent-2));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity .5s ease;
+    pointer-events: none;
+  }
+  .search-card:focus-within::before { opacity: .9; }
+
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 6px;
+  }
+  @media (max-width: 620px) {
+    .search-row { flex-wrap: wrap; }
+  }
+
+  .field {
+    flex: 1 1 240px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    min-width: 0;
+  }
+  .field svg { flex: none; width: 20px; height: 20px; color: var(--muted); transition: color .3s; }
+  .search-card:focus-within .field svg { color: var(--accent); }
+
+  .field input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 16px 0;
+  }
+  .field input::placeholder { color: #6d7488; font-weight: 500; }
+
+  .paste-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.05);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: .78rem;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all .25s ease;
+    flex: none;
+  }
+  .paste-btn:hover { color: var(--text); background: rgba(255,255,255,.1); transform: translateY(-1px); }
+
+  /* ============ الأزرار ============ */
+  .btn {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    appearance: none;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: .98rem;
+    padding: 15px 26px;
+    border-radius: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: transform .3s var(--ease), box-shadow .3s var(--ease), filter .3s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(.965); }
+
+  .btn-primary {
+    color: #07070d;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 16px 34px -18px var(--accent-2);
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.55) 45%, transparent 70%);
+    transform: translateX(-130%);
+    animation: sweep 4.5s ease-in-out infinite;
+  }
+  @keyframes sweep {
+    0%, 55% { transform: translateX(-130%); }
+    85%, 100% { transform: translateX(130%); }
+  }
+  .btn-primary:hover { filter: brightness(1.08); box-shadow: 0 22px 44px -18px var(--accent-2); }
+  .btn-primary svg { width: 19px; height: 19px; }
+  .btn-primary .arrow { transition: transform .35s var(--ease); }
+  .btn-primary:hover .arrow { transform: translateY(3px); }
+
+  .btn-ghost {
+    color: var(--text);
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,.12); }
+
+  .btn[disabled] { cursor: wait; filter: saturate(.6); }
+
+  .spinner {
+    width: 17px; height: 17px;
+    border-radius: 50%;
+    border: 2px solid rgba(7,7,13,.3);
+    border-top-color: #07070d;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* موجة النقر */
+  .ripple-wave {
+    position: absolute;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: rgba(255,255,255,.55);
+    pointer-events: none;
+    animation: rippleOut .65s ease-out forwards;
+    mix-blend-mode: overlay;
+  }
+  @keyframes rippleOut {
+    to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+
+  /* ============ تلميح تحت الحقل ============ */
+  .hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 18px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: .82rem;
+    font-weight: 600;
+  }
+  .hints li { display: inline-flex; align-items: center; gap: 6px; }
+  .hints svg { width: 15px; height: 15px; color: var(--accent); transition: color .5s; }
+
+  /* ============ نتيجة التحميل ============ */
+  .result { margin: 26px auto 0; max-width: 720px; text-align: initial; }
+  .result[hidden] { display: none; }
+
+  .result-card {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 18px;
+    padding: 18px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+    backdrop-filter: blur(18px);
+    animation: cardIn .6s var(--ease) both;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(18px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (max-width: 560px) {
+    .result-card { grid-template-columns: 1fr; }
+    .thumb { aspect-ratio: 16/10; }
+  }
+
+  .thumb {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    background: linear-gradient(150deg, var(--accent), var(--accent-2));
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+  }
+  .thumb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.4), transparent 55%);
+  }
+  .thumb svg { width: 42px; height: 42px; color: rgba(7,7,13,.8); z-index: 1; }
+  .demo-tag {
+    position: absolute;
+    top: 8px;
+    inset-inline-start: 8px;
+    z-index: 2;
+    font-size: .62rem;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 100px;
+    background: rgba(7,7,13,.7);
+    color: #fff;
+    letter-spacing: .3px;
+  }
+
+  .meta h3 {
+    margin: 2px 0 4px;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.5;
+  }
+  .meta .author { margin: 0 0 12px; color: var(--muted); font-size: .82rem; font-weight: 600; }
+
+  .quality { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+  .chip {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.04);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: .75rem;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chip:hover { color: var(--text); background: rgba(255,255,255,.09); }
+  .chip.is-active {
+    color: #07070d;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+  }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions .btn { padding: 11px 18px; font-size: .86rem; border-radius: 13px; }
+
+  /* ============ الأقسام ============ */
+  section { padding: clamp(56px, 8vw, 92px) 0; }
+  .section-head { text-align: center; margin-bottom: 46px; }
+  .eyebrow {
+    display: inline-block;
+    font-size: .76rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    transition: color .5s;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, 4.2vw, 2.4rem);
+    font-weight: 900;
+    letter-spacing: -1px;
+  }
+  .section-head p { color: var(--muted); margin: 12px auto 0; max-width: 46ch; line-height: 1.8; }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 800px) { .steps { grid-template-columns: 1fr; } }
+
+  .step {
+    position: relative;
+    padding: 28px 24px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--card);
+    overflow: hidden;
+    transition: transform .45s var(--ease), border-color .35s, background .35s;
+  }
+  .step::after {
+    content: "";
+    position: absolute;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    top: -70px; inset-inline-end: -60px;
+    background: radial-gradient(circle, var(--accent-soft), transparent 70%);
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  .step:hover { transform: translateY(-6px); border-color: rgba(255,255,255,.2); background: var(--card-hi); }
+  .step:hover::after { opacity: 1; }
+
+  .step-num {
+    display: grid;
+    place-items: center;
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    font-weight: 900;
+    font-size: 1rem;
+    color: #07070d;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    margin-bottom: 18px;
+    transition: transform .45s var(--ease);
+  }
+  .step:hover .step-num { transform: rotate(-8deg) scale(1.08); }
+  .step h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; }
+  .step p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.8; }
+
+  /* الميزات */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .feature {
+    display: flex;
+    gap: 14px;
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,.07);
+    background: rgba(255,255,255,.028);
+    transition: transform .4s var(--ease), background .35s;
+  }
+  .feature:hover { transform: translateY(-4px); background: rgba(255,255,255,.06); }
+  .feature-icon {
+    flex: none;
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition: color .5s, background .5s;
+  }
+  .feature-icon svg { width: 20px; height: 20px; }
+  .feature h4 { margin: 0 0 4px; font-size: .94rem; font-weight: 800; }
+  .feature p { margin: 0; font-size: .82rem; color: var(--muted); line-height: 1.7; }
+
+  /* الأسئلة */
+  .faq { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    overflow: hidden;
+    transition: background .3s, border-color .3s;
+  }
+  details[open] { background: var(--card-hi); border-color: rgba(255,255,255,.18); }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 18px 20px;
+    font-weight: 700;
+    font-size: .95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary .plus {
+    flex: none;
+    position: relative;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    transition: transform .4s var(--ease), background .3s;
+  }
+  summary .plus::before,
+  summary .plus::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 9px; height: 1.6px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: translate(-50%, -50%);
+    transition: transform .4s var(--ease), background .3s;
+  }
+  summary .plus::after { transform: translate(-50%, -50%) rotate(90deg); }
+  details[open] summary .plus { transform: rotate(180deg); background: var(--accent); color: #07070d; border-color: transparent; }
+  details[open] summary .plus::after { transform: translate(-50%, -50%) rotate(0); }
+  details p {
+    margin: 0;
+    padding: 0 20px 20px;
+    color: var(--muted);
+    font-size: .89rem;
+    line-height: 1.9;
+    animation: fadeDown .35s ease;
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ============ الفوتر ============ */
+  footer {
+    border-top: 1px solid rgba(255,255,255,.06);
+    padding: 34px 0 44px;
+    margin-top: 20px;
+  }
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--muted);
+    font-size: .82rem;
+  }
+  .footer-inner nav { display: flex; gap: 18px; }
+  .footer-inner a { text-decoration: none; transition: color .25s; }
+  .footer-inner a:hover { color: var(--text); }
+
+  /* ============ التوست ============ */
+  .toasts {
+    position: fixed;
+    z-index: 90;
+    bottom: 22px;
+    inset-inline: 0;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    pointer-events: none;
+    padding-inline: 16px;
+  }
+  .toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 420px;
+    padding: 12px 18px;
+    border-radius: 100px;
+    border: 1px solid var(--line);
+    background: rgba(18,18,28,.92);
+    backdrop-filter: blur(14px);
+    color: var(--text);
+    font-size: .84rem;
+    font-weight: 600;
+    box-shadow: 0 20px 40px -20px #000;
+    animation: toastIn .45s var(--ease) both;
+  }
+  .toast.is-out { animation: toastOut .35s ease forwards; }
+  .toast .spark { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--accent); }
+  .toast[data-kind="warn"] .spark { background: #ffb02e; }
+  .toast[data-kind="error"] .spark { background: #ff4d6d; }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(14px) scale(.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes toastOut {
+    to { opacity: 0; transform: translateY(8px) scale(.97); }
+  }
+
+  /* ============ شرر التبديل ============ */
+  .sparkle {
+    position: fixed;
+    z-index: 80;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  /* ============ الظهور عند التمرير ============ */
+  .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    .reveal { opacity: 1; transform: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body data-platform="tiktok">
+
+<div class="bg" aria-hidden="true">
+  <div class="orb orb--1"></div>
+  <div class="orb orb--2"></div>
+  <div class="orb orb--3"></div>
+</div>
+<div class="grain" aria-hidden="true"></div>
+<div class="spotlight" id="spotlight" aria-hidden="true"></div>
+
+<header class="header">
+  <div class="wrap header-inner">
+    <a class="logo" href="#top" aria-label="سيفك">
+      <span class="logo-mark" aria-hidden="true">↓</span>
+      <span>سيفك<small>تحميل بسرعة</small></span>
+    </a>
+    <nav class="nav">
+      <a href="#how">كيف يعمل</a>
+      <a href="#features">الميزات</a>
+      <a href="#faq">الأسئلة</a>
+      <a href="#top" class="nav-cta" data-ripple data-scroll-input>حمّل الآن</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <span class="pill-badge"><span class="dot"></span> سريع، مجاني، وبدون علامة مائية</span>
+
+    <h1>حمّل فيديوهات <span class="grad">تيك توك</span> و<span class="grad">إنستقرام</span><br />بضغطة واحدة</h1>
+    <p class="lede">
+      الصق الرابط، اختر الجودة، وحمّل الفيديو مباشرة إلى جهازك. بدون تطبيق، وبدون تسجيل دخول.
+    </p>
+
+    <div class="switcher" role="tablist" aria-label="اختر المنصة" id="switcher">
+      <span class="switcher__thumb" aria-hidden="true"></span>
+      <button class="switcher__btn" role="tab" data-platform-btn="tiktok" aria-selected="true" data-ripple>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82A5.4 5.4 0 0 1 15.2 2h-3.1v13.2a2.6 2.6 0 1 1-1.9-2.5V9.6a5.7 5.7 0 1 0 5 5.66V8.9a8.5 8.5 0 0 0 4.4 1.25V7a5.4 5.4 0 0 1-3-1.18Z"/></svg>
+        تيك توك
+      </button>
+      <button class="switcher__btn" role="tab" data-platform-btn="instagram" aria-selected="false" data-ripple>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>
+        إنستقرام
+      </button>
+    </div>
+
+    <div class="search-card">
+      <form class="search-row" id="form" novalidate>
+        <label class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1-1"/></svg>
+          <input id="url" type="text" inputmode="url" dir="ltr" autocomplete="off" spellcheck="false"
+                 placeholder="https://www.tiktok.com/@user/video/..." aria-label="رابط الفيديو" />
+          <button type="button" class="paste-btn" id="pasteBtn" data-ripple>لصق</button>
+        </label>
+        <button type="submit" class="btn btn-primary" id="submitBtn" data-ripple>
+          <span id="submitLabel">تحميل</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 12 6 6 6-6"/></svg>
+        </button>
+      </form>
+    </div>
+
+    <ul class="hints">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg> بدون علامة مائية</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg> جودة تصل إلى 4K</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg> يعمل على الجوال والكمبيوتر</li>
+    </ul>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <div class="result-card">
+        <div class="thumb">
+          <span class="demo-tag" id="demoTag">معاينة</span>
+          <svg id="resultIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82A5.4 5.4 0 0 1 15.2 2h-3.1v13.2a2.6 2.6 0 1 1-1.9-2.5V9.6a5.7 5.7 0 1 0 5 5.66V8.9a8.5 8.5 0 0 0 4.4 1.25V7a5.4 5.4 0 0 1-3-1.18Z"/></svg>
+        </div>
+        <div class="meta">
+          <h3 id="resultTitle">فيديو جاهز للتحميل</h3>
+          <p class="author" id="resultAuthor">tiktok.com</p>
+          <div class="quality" id="quality" role="group" aria-label="اختر الجودة">
+            <button type="button" class="chip is-active" data-ripple>HD 1080p</button>
+            <button type="button" class="chip" data-ripple>720p</button>
+            <button type="button" class="chip" data-ripple>صوت MP3</button>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="downloadBtn" data-ripple>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+              تحميل الفيديو
+            </button>
+            <button type="button" class="btn btn-ghost" id="copyBtn" data-ripple>نسخ الرابط</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">ثلاث خطوات</span>
+        <h2>كيف تحمّل الفيديو؟</h2>
+        <p>لا تحتاج خبرة. انسخ الرابط والصقه هنا.</p>
+      </div>
+
+      <div class="steps">
+        <article class="step reveal">
+          <div class="step-num">١</div>
+          <h3>انسخ رابط الفيديو</h3>
+          <p>افتح تطبيق تيك توك أو إنستقرام، اضغط على زر المشاركة، ثم اختر «نسخ الرابط».</p>
+        </article>
+        <article class="step reveal">
+          <div class="step-num">٢</div>
+          <h3>الصقه في الموقع</h3>
+          <p>اختر المنصة في الأعلى، الصق الرابط في الحقل، ثم اضغط «تحميل».</p>
+        </article>
+        <article class="step reveal">
+          <div class="step-num">٣</div>
+          <h3>اختر الجودة واحفظ</h3>
+          <p>اختر الجودة المناسبة، ثم اضغط زر التحميل ليُحفظ الفيديو في جهازك.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">لماذا سيفك؟</span>
+        <h2>بسيط، سريع، ويناسب الجميع</h2>
+      </div>
+
+      <div class="features">
+        <div class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z"/></svg></span>
+          <div><h4>تحميل فوري</h4><p>لا انتظار ولا طوابير. الرابط يتحوّل إلى ملف بثوانٍ.</p></div>
+        </div>
+        <div class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v6c0 4.4 3.4 7.4 8 8 4.6-.6 8-3.6 8-8V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div><h4>بدون علامة مائية</h4><p>الفيديو يظهر نظيفاً، جاهزاً لإعادة النشر.</p></div>
+        </div>
+        <div class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/></svg></span>
+          <div><h4>صيغ متعددة</h4><p>فيديو MP4 بجودات مختلفة، أو صوت MP3 فقط.</p></div>
+        </div>
+        <div class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <div><h4>خصوصية كاملة</h4><p>لا تسجيل دخول ولا تخزين لروابطك على الموقع.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">أسئلة شائعة</span>
+        <h2>كل ما تريد معرفته</h2>
+      </div>
+
+      <div class="faq">
+        <details class="reveal" open>
+          <summary>هل التحميل مجاني؟ <span class="plus" aria-hidden="true"></span></summary>
+          <p>نعم. التحميل مجاني بالكامل، ولا يحتاج حساباً أو بطاقة دفع.</p>
+        </details>
+        <details class="reveal">
+          <summary>هل يعمل مع الفيديوهات الخاصة؟ <span class="plus" aria-hidden="true"></span></summary>
+          <p>لا. يمكن تحميل الفيديوهات العامة فقط. الفيديوهات الخاصة تبقى محمية.</p>
+        </details>
+        <details class="reveal">
+          <summary>أين يُحفظ الفيديو بعد التحميل؟ <span class="plus" aria-hidden="true"></span></summary>
+          <p>يُحفظ في مجلد التنزيلات في جهازك، أو في تطبيق الملفات على الجوال.</p>
+        </details>
+        <details class="reveal">
+          <summary>هل يمكن تحميل الصور والريلز؟ <span class="plus" aria-hidden="true"></span></summary>
+          <p>نعم. روابط إنستقرام للريلز والصور تعمل بنفس الطريقة.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>© <span id="year">2026</span> سيفك — جميع الحقوق محفوظة.</span>
+    <nav>
+      <a href="#how">كيف يعمل</a>
+      <a href="#faq">الأسئلة</a>
+      <a href="#top">للأعلى</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+/* ------------------------------------------------------------------
+   إعدادات
+   للتحميل الحقيقي: ضع رابط خادمك هنا. الخادم يجب أن يستقبل ?url=
+   ويعيد JSON بهذا الشكل:
+   { "title": "...", "author": "...", "video": "https://...", "audio": "https://..." }
+   عندما يكون الحقل فارغاً يعمل الموقع في وضع المعاينة.
+------------------------------------------------------------------ */
+const CONFIG = {
+  apiEndpoint: ""
+};
+
+const ICON_TIKTOK = '<path d="M16.6 5.82A5.4 5.4 0 0 1 15.2 2h-3.1v13.2a2.6 2.6 0 1 1-1.9-2.5V9.6a5.7 5.7 0 1 0 5 5.66V8.9a8.5 8.5 0 0 0 4.4 1.25V7a5.4 5.4 0 0 1-3-1.18Z"/>';
+const ICON_INSTAGRAM = '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><circle cx="17.2" cy="6.8" r="1.1"/>';
+
+const PLATFORMS = {
+  tiktok: {
+    label: "تيك توك",
+    placeholder: "https://www.tiktok.com/@user/video/...",
+    host: "tiktok.com",
+    icon: ICON_TIKTOK,
+    pattern: /(^|\.)tiktok\.com$/i
+  },
+  instagram: {
+    label: "إنستقرام",
+    placeholder: "https://www.instagram.com/reel/...",
+    host: "instagram.com",
+    icon: ICON_INSTAGRAM,
+    pattern: /(^|\.)instagram\.com$/i
+  }
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let platform = "tiktok";
+let lastData = null;
+
+/* ============ المنصة ============ */
+const input = $("#url");
+const form = $("#form");
+const submitBtn = $("#submitBtn");
+const submitLabel = $("#submitLabel");
+
+function setPlatform(name, opts = {}) {
+  if (!PLATFORMS[name] || name === platform) return;
+  const next = PLATFORMS[name];
+  platform = name;
+  document.body.dataset.platform = name;
+
+  $$("[data-platform-btn]").forEach((btn) => {
+    btn.setAttribute("aria-selected", String(btn.dataset.platformBtn === name));
+  });
+
+  input.placeholder = next.placeholder;
+  if (opts.announce) toast("تم التبديل إلى " + next.label, "ok");
+  if (opts.burst) sparkleBurst($(`[data-platform-btn="${name}"]`));
+}
+
+$("#switcher").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-platform-btn]");
+  if (!btn) return;
+  setPlatform(btn.dataset.platformBtn, { burst: true });
+});
+
+function detectPlatform(text) {
+  try {
+    const host = new URL(text).hostname;
+    return Object.keys(PLATFORMS).find((key) => PLATFORMS[key].pattern.test(host)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/* ============ الشرر عند التبديل ============ */
+function sparkleBurst(fromEl) {
+  const rect = fromEl.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const color = getComputedStyle(document.body).getPropertyValue("--accent").trim();
+
+  for (let i = 0; i < 14; i++) {
+    const dot = document.createElement("span");
+    dot.className = "sparkle";
+    dot.style.left = x + "px";
+    dot.style.top = y + "px";
+    dot.style.background = i % 2 ? color : getComputedStyle(document.body).getPropertyValue("--accent-2").trim();
+    document.body.appendChild(dot);
+
+    const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.5;
+    const dist = 40 + Math.random() * 55;
+    dot.animate(
+      [
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(0)`,
+          opacity: 0
+        }
+      ],
+      { duration: 620 + Math.random() * 260, easing: "cubic-bezier(.22,1,.36,1)" }
+    ).onfinish = () => dot.remove();
+  }
+}
+
+/* ============ موجة النقر ============ */
+document.addEventListener("pointerdown", (e) => {
+  const target = e.target.closest("[data-ripple]");
+  if (!target) return;
+  const rect = target.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 2.1;
+  const wave = document.createElement("span");
+  wave.className = "ripple-wave";
+  wave.style.width = wave.style.height = size + "px";
+  wave.style.left = e.clientX - rect.left + "px";
+  wave.style.top = e.clientY - rect.top + "px";
+  target.appendChild(wave);
+  wave.addEventListener("animationend", () => wave.remove());
+});
+
+/* ============ الضوء التابع للمؤشر ============ */
+const spotlight = $("#spotlight");
+if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  window.addEventListener("pointermove", (e) => {
+    spotlight.style.opacity = "1";
+    spotlight.style.left = e.clientX + "px";
+    spotlight.style.top = e.clientY + "px";
+  }, { passive: true });
+  document.addEventListener("mouseleave", () => (spotlight.style.opacity = "0"));
+}
+
+/* ============ التوست ============ */
+function toast(message, kind = "ok") {
+  const box = $("#toasts");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.dataset.kind = kind;
+  el.innerHTML = '<span class="spark"></span><span></span>';
+  el.lastElementChild.textContent = message;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("is-out");
+    el.addEventListener("animationend", () => el.remove());
+  }, 3400);
+}
+
+/* ============ اللصق ============ */
+$("#pasteBtn").addEventListener("click", async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) return toast("الحافظة فارغة", "warn");
+    input.value = text.trim();
+    input.focus();
+    const guess = detectPlatform(text.trim());
+    if (guess && guess !== platform) setPlatform(guess, { burst: true, announce: true });
+    else toast("تم لصق الرابط");
+  } catch {
+    input.focus();
+    toast("اسمح بالوصول إلى الحافظة، أو الصق يدوياً", "warn");
+  }
+});
+
+/* ============ التحميل ============ */
+function setLoading(on) {
+  submitBtn.disabled = on;
+  if (on) {
+    submitLabel.textContent = "جاري التحليل…";
+    submitBtn.insertAdjacentHTML("afterbegin", '<span class="spinner" id="spinner"></span>');
+    submitBtn.querySelector(".arrow")?.remove();
+  } else {
+    submitLabel.textContent = "تحميل";
+    $("#spinner")?.remove();
+    if (!submitBtn.querySelector(".arrow")) {
+      submitBtn.insertAdjacentHTML("beforeend", '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 12 6 6 6-6"/></svg>');
+    }
+  }
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = input.value.trim();
+
+  if (!url) {
+    input.focus();
+    return toast("الصق رابط الفيديو أولاً", "warn");
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    input.focus();
+    return toast("الرابط غير صحيح. تأكد أنه يبدأ بـ https://", "error");
+  }
+
+  const detected = detectPlatform(url);
+  if (!detected) {
+    return toast("الرابط يجب أن يكون من تيك توك أو إنستقرام", "error");
+  }
+  if (detected !== platform) setPlatform(detected, { burst: true, announce: true });
+
+  setLoading(true);
+  let data = null;
+
+  try {
+    if (CONFIG.apiEndpoint) {
+      const res = await fetch(CONFIG.apiEndpoint + "?url=" + encodeURIComponent(url));
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      data = await res.json();
+      if (!data || !data.video) throw new Error("استجابة فارغة");
+    } else {
+      await wait(1200);
+      data = {
+        demo: true,
+        title: "فيديو " + PLATFORMS[detected].label + " جاهز للتحميل",
+        author: PLATFORMS[detected].host,
+        source: url
+      };
+    }
+  } catch (err) {
+    setLoading(false);
+    return toast("تعذّر تحليل الرابط. حاول مرة أخرى.", "error");
+  }
+
+  setLoading(false);
+  showResult(data, detected);
+});
+
+function showResult(data, platName) {
+  lastData = data;
+  const p = PLATFORMS[platName];
+  const card = $("#result");
+
+  $("#resultTitle").textContent = data.title || "فيديو جاهز للتحميل";
+  $("#resultAuthor").textContent = data.author || p.host;
+  $("#demoTag").textContent = data.demo ? "معاينة" : "جاهز";
+  $("#resultIcon").innerHTML = p.icon;
+  $("#resultIcon").setAttribute("fill", platName === "instagram" ? "none" : "currentColor");
+  $("#resultIcon").setAttribute("stroke", platName === "instagram" ? "currentColor" : "none");
+  $("#resultIcon").setAttribute("stroke-width", "2");
+
+  card.hidden = false;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.querySelector(".result-card").style.animation = "none";
+  void card.offsetWidth;
+  card.querySelector(".result-card").style.animation = "";
+
+  if (data.demo) {
+    toast("وضع المعاينة: اربط خادم التحميل لتحميل حقيقي", "warn");
+  } else {
+    toast("تم تجهيز الفيديو بنجاح");
+  }
+}
+
+$$("#quality .chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    $$("#quality .chip").forEach((c) => c.classList.remove("is-active"));
+    chip.classList.add("is-active");
+  });
+});
+
+$("#downloadBtn").addEventListener("click", () => {
+  if (!lastData) return;
+  if (lastData.demo) return toast("وضع المعاينة: لا يوجد ملف حقيقي بعد", "warn");
+  const quality = $("#quality .chip.is-active").textContent.trim();
+  const link = quality.includes("MP3") ? lastData.audio : lastData.video;
+  if (!link) return toast("هذه الصيغة غير متاحة لهذا الفيديو", "warn");
+  window.open(link, "_blank", "noopener");
+  toast("بدأ التحميل…");
+});
+
+$("#copyBtn").addEventListener("click", async () => {
+  const url = lastData?.source || input.value.trim();
+  if (!url) return;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("تم نسخ الرابط");
+  } catch {
+    toast("تعذّر النسخ. انسخ الرابط يدوياً.", "warn");
+  }
+});
+
+/* ============ الظهور عند التمرير ============ */
+const io = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in");
+        io.unobserve(entry.target);
+      }
+    });
+  },
+  { threshold: 0.12, rootMargin: "0px 0px -40px" }
+);
+$$(".reveal").forEach((el, i) => {
+  el.style.transitionDelay = Math.min(i % 4, 3) * 70 + "ms";
+  io.observe(el);
+});
+
+/* ============ التمرير إلى الحقل ============ */
+$("[data-scroll-input]").addEventListener("click", (e) => {
+  e.preventDefault();
+  input.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => input.focus({ preventScroll: true }), 420);
+});
+
+/* ============ السنة ============ */
+$("#year").textContent = new Date().getFullYear();
+
+/* ============ لوحة المفاتيح: تبديل بالأسهم ============ */
+$("#switcher").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const keys = Object.keys(PLATFORMS);
+  const idx = keys.indexOf(platform);
+  const nextIdx = (idx + (e.key === "ArrowLeft" ? 1 : -1) + keys.length) % keys.length;
+  $(`[data-platform-btn="${keys[nextIdx]}"]`).focus();
+  setPlatform(keys[nextIdx], { burst: true });
+});
+</script>
+</body>
+</html>
