@@ -3,16 +3,16 @@ services:
     name: savek
     runtime: docker
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     region: frankfurt
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: MAX_CONCURRENT
-        value: "16"
+        value: "4"
       - key: CACHE_TTL
         value: "600"
       - key: RATE_LIMIT
         value: "60"
       - key: WORKERS
-        value: "2"
+        value: "1"
