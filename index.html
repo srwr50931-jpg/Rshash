@@ -1270,17 +1270,36 @@ $("#downloadBtn").addEventListener("click", () => {
   if (!lastData) return;
   if (lastData.demo) return toast("وضع المعاينة: لا يوجد ملف حقيقي بعد", "warn");
   const quality = $("#quality .chip.is-active").textContent.trim();
-  const link = quality.includes("MP3") ? lastData.audio : lastData.video;
+  const kind = quality.includes("MP3") ? "audio" : "video";
+  const link = kind === "audio" ? lastData.audio : lastData.video;
   if (!link) return toast("هذه الصيغة غير متاحة لهذا الفيديو", "warn");
 
+  const rawName = (lastData.title || "video").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 70) || "video";
+  const button = $("#downloadBtn");
+  const label = button.querySelector("span, svg") ? button.innerHTML : button.textContent;
+
+  let href = link;
+  if (CONFIG.apiEndpoint) {
+    href = CONFIG.apiEndpoint + "/file?url=" + encodeURIComponent(link) +
+      "&name=" + encodeURIComponent(rawName) + "&kind=" + kind;
+  }
+
+  button.disabled = true;
+  button.textContent = "جاري التحميل…";
+
   const a = document.createElement("a");
-  a.href = link;
+  a.href = href;
+  a.download = rawName + (kind === "audio" ? ".mp3" : ".mp4");
   a.rel = "noopener";
-  a.target = "_blank";
-  a.download = "video.mp4";
   document.body.appendChild(a);
   a.click();
   a.remove();
+
+  setTimeout(() => {
+    button.disabled = false;
+    button.innerHTML = label;
+  }, 2500);
+
   toast("بدأ التحميل…");
 });
 

@@ -15,16 +15,22 @@ import re
 import time
 import threading
 from collections import deque, OrderedDict
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
+import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from yt_dlp import YoutubeDL
 from yt_dlp.networking.impersonate import ImpersonateTarget
 
 ALLOWED_HOSTS = ("tiktok.com", "instagram.com")
+# نطاقات ملفات المنصتين، مسموحة فقط لنقطة التحميل
+CDN_HOSTS = (
+    "tiktokcdn.com", "tiktokcdn-us.com", "tiktokv.com", "tiktok.com",
+    "cdninstagram.com", "fbcdn.net", "instagram.com",
+)
 CACHE_TTL = int(os.getenv("CACHE_TTL", "600"))          # ثواني
 CACHE_MAX = int(os.getenv("CACHE_MAX", "500"))          # عدد الروابط
 MAX_CONCURRENT = int(os.getenv("MAX_CONCURRENT", "16")) # تحليلات متزامنة
@@ -195,6 +201,71 @@ def resolve(url: str) -> dict:
         "audio": audio,
         "source": url,
     }
+
+
+def safe_name(name: str, fallback: str) -> str:
+    cleaned = re.sub(r"[\\/:*?\"<>|\r\n\t]+", " ", name or "").strip()
+    cleaned = re.sub(r"\s+", " ", cleaned)[:80]
+    return cleaned or fallback
+
+
+@app.get("/api/file")
+async def file(
+    url: str = Query(..., min_length=8, max_length=4096),
+    name: str = Query("video", max_length=120),
+    kind: str = Query("video"),
+):
+    """ينزل الملف عبر الخادم، فيحفظه المتصفح في جهاز المستخدم."""
+    host = (urlparse(url).hostname or "").lower()
+    if not any(host == h or host.endswith("." + h) for h in CDN_HOSTS):
+        raise HTTPException(status_code=422, detail="رابط الملف غير مسموح")
+
+    extension = "mp3" if kind == "audio" else "mp4"
+    filename = safe_name(name, "video") + "." + extension
+
+    client = httpx.AsyncClient(timeout=httpx.Timeout(30, read=120))
+    try:
+        headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+        if "instagram" in host or "fbcdn" in host:
+            headers["Referer"] = "https://www.instagram.com/"
+        else:
+            headers["Referer"] = "https://www.tiktok.com/"
+
+        upstream = await client.send(client.build_request("GET", url, headers=headers), stream=True)
+        if upstream.status_code >= 400:
+            await upstream.aclose()
+            raise HTTPException(status_code=502, detail="تعذّر جلب الملف من المنصة")
+    except HTTPException:
+        await client.aclose()
+        raise
+    except Exception as exc:  # noqa: BLE001
+        await client.aclose()
+        raise HTTPException(status_code=502, detail=f"تعذّر الاتصال بالمنصة ({type(exc).__name__})") from exc
+
+    async def stream():
+        try:
+            async for chunk in upstream.aiter_bytes(64 * 1024):
+                yield chunk
+        finally:
+            await upstream.aclose()
+            await client.aclose()
+
+    stem = filename[: -len(extension) - 1]
+    ascii_stem = stem.encode("ascii", "ignore").decode().strip(" .-_")
+    ascii_name = (ascii_stem + "." + extension) if ascii_stem else "video." + extension
+    disposition = (
+        f'attachment; filename="{ascii_name}"; '
+        f"filename*=UTF-8''{quote(filename)}"
+    )
+    return StreamingResponse(
+        stream(),
+        media_type=upstream.headers.get("content-type", "application/octet-stream"),
+        headers={
+            "Content-Disposition": disposition,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @app.get("/api/health")
