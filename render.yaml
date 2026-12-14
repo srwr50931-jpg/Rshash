@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: savek
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: MAX_CONCURRENT
+        value: "16"
+      - key: CACHE_TTL
+        value: "600"
+      - key: RATE_LIMIT
+        value: "60"
+      - key: WORKERS
+        value: "2"

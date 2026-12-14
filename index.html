@@ -990,7 +990,9 @@
    عندما يكون الحقل فارغاً يعمل الموقع في وضع المعاينة.
 ------------------------------------------------------------------ */
 const CONFIG = {
-  apiEndpoint: ""
+  // المسار النسبي يعمل عندما يخدم الخادم الموقع والـ API من نفس الرابط.
+  // إن كان الخادم على نطاق آخر، ضع رابطه الكامل هنا مثل: "https://api.example.com"
+  apiEndpoint: "/api"
 };
 
 const ICON_TIKTOK = '<path d="M16.6 5.82A5.4 5.4 0 0 1 15.2 2h-3.1v13.2a2.6 2.6 0 1 1-1.9-2.5V9.6a5.7 5.7 0 1 0 5 5.66V8.9a8.5 8.5 0 0 0 4.4 1.25V7a5.4 5.4 0 0 1-3-1.18Z"/>';
@@ -1188,9 +1190,18 @@ form.addEventListener("submit", async (e) => {
   try {
     if (CONFIG.apiEndpoint) {
       const res = await fetch(CONFIG.apiEndpoint + "?url=" + encodeURIComponent(url));
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!res.ok) {
+        let detail = "HTTP " + res.status;
+        try {
+          const body = await res.json();
+          if (body && body.detail) detail = body.detail;
+        } catch { /* لا شيء */ }
+        throw new Error(detail);
+      }
       data = await res.json();
-      if (!data || !data.video) throw new Error("استجابة فارغة");
+      if (!data || !data.video) throw new Error("الخادم لم يعد رابط الفيديو");
+      data.title = data.title || "فيديو جاهز للتحميل";
+      data.author = data.author || PLATFORMS[detected].host;
     } else {
       await wait(1200);
       data = {
@@ -1202,7 +1213,7 @@ form.addEventListener("submit", async (e) => {
     }
   } catch (err) {
     setLoading(false);
-    return toast("تعذّر تحليل الرابط. حاول مرة أخرى.", "error");
+    return toast(String(err.message || err).slice(0, 180), "error");
   }
 
   setLoading(false);
@@ -1216,7 +1227,20 @@ function showResult(data, platName) {
 
   $("#resultTitle").textContent = data.title || "فيديو جاهز للتحميل";
   $("#resultAuthor").textContent = data.author || p.host;
-  $("#demoTag").textContent = data.demo ? "معاينة" : "جاهز";
+  const tag = $("#demoTag");
+  tag.textContent = data.demo ? "معاينة" : "جاهز";
+  tag.style.display = "";
+
+  const thumb = $(".thumb");
+  if (data.thumbnail && !data.demo) {
+    thumb.style.backgroundImage = `linear-gradient(180deg, rgba(7,7,13,.15), rgba(7,7,13,.65)), url("${data.thumbnail}")`;
+    thumb.style.backgroundSize = "cover";
+    thumb.style.backgroundPosition = "center";
+    $("#resultIcon").style.display = "none";
+  } else {
+    thumb.style.backgroundImage = "";
+    $("#resultIcon").style.display = "";
+  }
   $("#resultIcon").innerHTML = p.icon;
   $("#resultIcon").setAttribute("fill", platName === "instagram" ? "none" : "currentColor");
   $("#resultIcon").setAttribute("stroke", platName === "instagram" ? "currentColor" : "none");
@@ -1248,7 +1272,15 @@ $("#downloadBtn").addEventListener("click", () => {
   const quality = $("#quality .chip.is-active").textContent.trim();
   const link = quality.includes("MP3") ? lastData.audio : lastData.video;
   if (!link) return toast("هذه الصيغة غير متاحة لهذا الفيديو", "warn");
-  window.open(link, "_blank", "noopener");
+
+  const a = document.createElement("a");
+  a.href = link;
+  a.rel = "noopener";
+  a.target = "_blank";
+  a.download = "video.mp4";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   toast("بدأ التحميل…");
 });
 
