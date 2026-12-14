@@ -990,10 +990,13 @@
    عندما يكون الحقل فارغاً يعمل الموقع في وضع المعاينة.
 ------------------------------------------------------------------ */
 const CONFIG = {
-  // المسار النسبي يعمل عندما يخدم الخادم الموقع والـ API من نفس الرابط.
-  // إن كان الخادم على نطاق آخر، ضع رابطه الكامل هنا مثل: "https://api.example.com"
-  apiEndpoint: "/api"
+  // اتركه فارغاً إذا كان الموقع والخادم على نفس الرابط.
+  // إذا رفعت الموقع على استضافة ثابتة (مثل GitHub Pages) ضع هنا رابط الخادم،
+  // مثل: "https://savek.onrender.com"
+  apiOrigin: ""
 };
+
+const API_ENDPOINT = CONFIG.apiOrigin.replace(/\/+$/, "") + "/api";
 
 const ICON_TIKTOK = '<path d="M16.6 5.82A5.4 5.4 0 0 1 15.2 2h-3.1v13.2a2.6 2.6 0 1 1-1.9-2.5V9.6a5.7 5.7 0 1 0 5 5.66V8.9a8.5 8.5 0 0 0 4.4 1.25V7a5.4 5.4 0 0 1-3-1.18Z"/>';
 const ICON_INSTAGRAM = '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><circle cx="17.2" cy="6.8" r="1.1"/>';
@@ -1188,28 +1191,23 @@ form.addEventListener("submit", async (e) => {
   let data = null;
 
   try {
-    if (CONFIG.apiEndpoint) {
-      const res = await fetch(CONFIG.apiEndpoint + "?url=" + encodeURIComponent(url));
+    {
+      const res = await fetch(API_ENDPOINT + "?url=" + encodeURIComponent(url));
       if (!res.ok) {
         let detail = "HTTP " + res.status;
         try {
           const body = await res.json();
           if (body && body.detail) detail = body.detail;
         } catch { /* لا شيء */ }
+        if (res.status === 404) {
+          throw new Error("الخادم غير مربوط على هذا الرابط. استخدم رابط Render، أو ضع رابطه في apiOrigin.");
+        }
         throw new Error(detail);
       }
       data = await res.json();
       if (!data || !data.video) throw new Error("الخادم لم يعد رابط الفيديو");
       data.title = data.title || "فيديو جاهز للتحميل";
       data.author = data.author || PLATFORMS[detected].host;
-    } else {
-      await wait(1200);
-      data = {
-        demo: true,
-        title: "فيديو " + PLATFORMS[detected].label + " جاهز للتحميل",
-        author: PLATFORMS[detected].host,
-        source: url
-      };
     }
   } catch (err) {
     setLoading(false);
@@ -1257,6 +1255,7 @@ function showResult(data, platName) {
   } else {
     toast("تم تجهيز الفيديو بنجاح");
   }
+
 }
 
 $$("#quality .chip").forEach((chip) => {
@@ -1278,11 +1277,8 @@ $("#downloadBtn").addEventListener("click", () => {
   const button = $("#downloadBtn");
   const label = button.querySelector("span, svg") ? button.innerHTML : button.textContent;
 
-  let href = link;
-  if (CONFIG.apiEndpoint) {
-    href = CONFIG.apiEndpoint + "/file?url=" + encodeURIComponent(link) +
-      "&name=" + encodeURIComponent(rawName) + "&kind=" + kind;
-  }
+  const href = API_ENDPOINT + "/file?url=" + encodeURIComponent(link) +
+    "&name=" + encodeURIComponent(rawName) + "&kind=" + kind;
 
   button.disabled = true;
   button.textContent = "جاري التحميل…";
