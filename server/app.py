@@ -259,7 +259,7 @@ async def file(
     )
     return StreamingResponse(
         stream(),
-        media_type=upstream.headers.get("content-type", "application/octet-stream"),
+        media_type="application/octet-stream",
         headers={
             "Content-Disposition": disposition,
             "Cache-Control": "no-store",
