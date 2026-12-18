@@ -1282,37 +1282,56 @@ $("#downloadBtn").addEventListener("click", async () => {
   button.disabled = true;
   button.textContent = "جاري التحميل…";
 
-  let done = false;
+  const href = API_ENDPOINT + "/file?url=" + encodeURIComponent(link) +
+    "&name=" + encodeURIComponent(rawName) + "&kind=" + kind;
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
   try {
-    const res = await fetch(link, { mode: "cors" });
-    if (res.ok) {
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
+    // جلب الملف عبر الخادم (CORS مسموح) إلى blob، ثم تحميله من رابط محلي
+    // (blob:) حتى لا ينتقل المتصفح إلى صفحة الاستضافة (مهم على iOS).
+    const res = await fetch(href);
+    if (!res.ok) {
+      let detail = "HTTP " + res.status;
+      try { const b = await res.json(); if (b && b.detail) detail = b.detail; } catch { /* ignore */ }
+      throw new Error(detail);
+    }
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+
+    let shared = false;
+    if (isIOS && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+      try {
+        const file = new File([blob], filename, {
+          type: blob.type || (kind === "audio" ? "audio/mpeg" : "video/mp4")
+        });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          shared = true;
+        }
+      } catch (e) {
+        if (e && e.name === "AbortError") shared = true; // ألغى المستخدم
+      }
+    }
+
+    if (!shared) {
       const a = document.createElement("a");
-      a.href = url;
+      a.href = objectUrl;
       a.download = filename;
+      a.rel = "noopener";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      done = true;
     }
-  } catch (e) { /* CORS — fallback */ }
 
-  if (!done) {
-    const href = API_ENDPOINT + "/file?url=" + encodeURIComponent(link) +
-      "&name=" + encodeURIComponent(rawName) + "&kind=" + kind;
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = filename;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    toast("بدأ التحميل…");
+  } catch (err) {
+    toast(String(err && err.message ? err.message : err).slice(0, 180), "error");
+  } finally {
+    setTimeout(() => { button.disabled = false; button.innerHTML = originalHtml; }, 2500);
   }
-
-  setTimeout(() => { button.disabled = false; button.innerHTML = originalHtml; }, 2500);
-  toast("بدأ التحميل…");
 });
 
 $("#copyBtn").addEventListener("click", async () => {
@@ -1324,6 +1343,19 @@ $("#copyBtn").addEventListener("click", async () => {
   } catch {
     toast("تعذّر النسخ. انسخ الرابط يدوياً.", "warn");
   }
+});
+
+/* ============ إبقاء الاستضافة مستيقظة ============ */
+const KEEPALIVE_MS = 4 * 60 * 1000; // كل 4 دقائق (أقل من 15 دقيقة نوم الاستضافة)
+async function keepAlive() {
+  try {
+    await fetch(API_ENDPOINT + "/health", { cache: "no-store", mode: "cors" });
+  } catch { /* تجاهل */ }
+}
+keepAlive();
+setInterval(keepAlive, KEEPALIVE_MS);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) keepAlive();
 });
 
 /* ============ الظهور عند التمرير ============ */
