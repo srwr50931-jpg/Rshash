@@ -1265,7 +1265,7 @@ $$("#quality .chip").forEach((chip) => {
   });
 });
 
-$("#downloadBtn").addEventListener("click", () => {
+$("#downloadBtn").addEventListener("click", async () => {
   if (!lastData) return;
   if (lastData.demo) return toast("وضع المعاينة: لا يوجد ملف حقيقي بعد", "warn");
   const quality = $("#quality .chip.is-active").textContent.trim();
@@ -1274,28 +1274,44 @@ $("#downloadBtn").addEventListener("click", () => {
   if (!link) return toast("هذه الصيغة غير متاحة لهذا الفيديو", "warn");
 
   const rawName = (lastData.title || "video").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 70) || "video";
+  const ext = kind === "audio" ? ".mp3" : ".mp4";
+  const filename = rawName + ext;
   const button = $("#downloadBtn");
-  const label = button.querySelector("span, svg") ? button.innerHTML : button.textContent;
-
-  const href = API_ENDPOINT + "/file?url=" + encodeURIComponent(link) +
-    "&name=" + encodeURIComponent(rawName) + "&kind=" + kind;
+  const originalHtml = button.innerHTML;
 
   button.disabled = true;
   button.textContent = "جاري التحميل…";
 
-  const a = document.createElement("a");
-  a.href = href;
-  a.download = rawName + (kind === "audio" ? ".mp3" : ".mp4");
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  let done = false;
+  try {
+    const res = await fetch(link, { mode: "cors" });
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      done = true;
+    }
+  } catch (e) { /* CORS — fallback */ }
 
-  setTimeout(() => {
-    button.disabled = false;
-    button.innerHTML = label;
-  }, 2500);
+  if (!done) {
+    const href = API_ENDPOINT + "/file?url=" + encodeURIComponent(link) +
+      "&name=" + encodeURIComponent(rawName) + "&kind=" + kind;
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = filename;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
 
+  setTimeout(() => { button.disabled = false; button.innerHTML = originalHtml; }, 2500);
   toast("بدأ التحميل…");
 });
 
