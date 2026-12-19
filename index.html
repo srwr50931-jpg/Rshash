@@ -770,6 +770,39 @@
     to { opacity: 0; transform: translateY(8px) scale(.97); }
   }
 
+  /* ============ شريط تشغيل الخادم ============ */
+  .wake-bar {
+    position: fixed;
+    z-index: 95;
+    top: 14px;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: fit-content;
+    max-width: calc(100% - 24px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 100px;
+    border: 1px solid var(--line);
+    background: rgba(18,18,28,.94);
+    backdrop-filter: blur(14px);
+    color: var(--text);
+    font-size: .82rem;
+    font-weight: 600;
+    box-shadow: 0 20px 40px -20px #000;
+  }
+  .wake-bar[hidden] { display: none; }
+  .wake-bar a {
+    text-decoration: none;
+    color: #07070d;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    padding: 7px 14px;
+    border-radius: 100px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
   /* ============ شرر التبديل ============ */
   .sparkle {
     position: fixed;
@@ -979,6 +1012,11 @@
   </div>
 </footer>
 
+<div class="wake-bar" id="wakeBar" hidden>
+  <span>الخادم نائم حالياً</span>
+  <a id="wakeLink" href="#" target="_blank" rel="noopener">تشغيل الخادم</a>
+</div>
+
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <script>
@@ -1020,7 +1058,7 @@ async function fetchRetry(url, options, tries = 3) {
 function friendlyError(err) {
   const msg = String(err && err.message ? err.message : err || "");
   if (!msg || /failed to fetch|load failed|network|fetch/i.test(msg)) {
-    return "تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.";
+    return "الخادم غير جاهز الآن. اضغط «تشغيل الخادم» بالأعلى وانتظر دقيقة، ثم أعد المحاولة.";
   }
   return msg;
 }
@@ -1227,7 +1265,7 @@ form.addEventListener("submit", async (e) => {
           if (body && body.detail) detail = body.detail;
         } catch { /* لا شيء */ }
         if (res.status === 404) {
-          throw new Error("الخادم غير مربوط على هذا الرابط. استخدم رابط Render، أو ضع رابطه في apiOrigin.");
+          throw new Error("الخادم غير مربوط على هذا الرابط. تحقق من رابط الخادم في الموقع.");
         }
         throw new Error(detail);
       }
@@ -1238,6 +1276,7 @@ form.addEventListener("submit", async (e) => {
     }
   } catch (err) {
     setLoading(false);
+    setWakeBar(true);
     return toast(friendlyError(err).slice(0, 180), "error");
   }
 
@@ -1342,17 +1381,45 @@ $("#copyBtn").addEventListener("click", async () => {
   }
 });
 
-/* ============ إبقاء الاستضافة مستيقظة ============ */
-const KEEPALIVE_MS = 4 * 60 * 1000; // كل 4 دقائق (أقل من 15 دقيقة نوم الاستضافة)
-async function keepAlive() {
+/* ============ تشغيل الخادم عند نومه ============ */
+// خادم SnapDeploy المجاني ينام بعد ~15 دقيقة بلا زيارات، ولا يستيقظ إلا
+// بفتح رابطه في تبويب متصفح (60-90 ثانية). لذلك نعرض زر تشغيل عند نومه.
+const wakeBar = $("#wakeBar");
+const wakeLink = $("#wakeLink");
+if (CONFIG.apiOrigin) wakeLink.href = CONFIG.apiOrigin.replace(/\/+$/, "") + "/";
+let wakeTimer = null;
+
+async function checkServer() {
+  if (!CONFIG.apiOrigin) return true;
   try {
-    await fetch(API_ENDPOINT + "/health", { cache: "no-store", mode: "cors" });
-  } catch { /* تجاهل */ }
+    const res = await fetch(API_ENDPOINT + "/health", { cache: "no-store", mode: "cors" });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
-keepAlive();
-setInterval(keepAlive, KEEPALIVE_MS);
+
+function setWakeBar(show) {
+  wakeBar.hidden = !show;
+  if (show) {
+    if (wakeTimer) return;
+    wakeTimer = setInterval(async () => {
+      if (await checkServer()) {
+        clearInterval(wakeTimer);
+        wakeTimer = null;
+        wakeBar.hidden = true;
+        toast("الخادم جاهز الآن، أعد المحاولة");
+      }
+    }, 4000);
+  } else if (wakeTimer) {
+    clearInterval(wakeTimer);
+    wakeTimer = null;
+  }
+}
+
+checkServer().then((ok) => setWakeBar(!ok));
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) keepAlive();
+  if (!document.hidden) checkServer().then((ok) => setWakeBar(!ok));
 });
 
 /* ============ الظهور عند التمرير ============ */
