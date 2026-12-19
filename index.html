@@ -998,6 +998,33 @@ const CONFIG = {
 
 const API_ENDPOINT = CONFIG.apiOrigin.replace(/\/+$/, "") + "/api";
 
+// إعادة المحاولة تلقائياً عند فشل الاتصال (استضافة نائمة أو شبكة متقطعة).
+async function fetchRetry(url, options, tries = 3) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url, options);
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && i < tries - 1) {
+        await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (i < tries - 1) await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+  throw lastErr || new TypeError("network");
+}
+
+function friendlyError(err) {
+  const msg = String(err && err.message ? err.message : err || "");
+  if (!msg || /failed to fetch|load failed|network|fetch/i.test(msg)) {
+    return "تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.";
+  }
+  return msg;
+}
+
 const ICON_TIKTOK = '<path d="M16.6 5.82A5.4 5.4 0 0 1 15.2 2h-3.1v13.2a2.6 2.6 0 1 1-1.9-2.5V9.6a5.7 5.7 0 1 0 5 5.66V8.9a8.5 8.5 0 0 0 4.4 1.25V7a5.4 5.4 0 0 1-3-1.18Z"/>';
 const ICON_INSTAGRAM = '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><circle cx="17.2" cy="6.8" r="1.1"/>';
 
@@ -1192,7 +1219,7 @@ form.addEventListener("submit", async (e) => {
 
   try {
     {
-      const res = await fetch(API_ENDPOINT + "?url=" + encodeURIComponent(url));
+      const res = await fetchRetry(API_ENDPOINT + "?url=" + encodeURIComponent(url));
       if (!res.ok) {
         let detail = "HTTP " + res.status;
         try {
@@ -1211,7 +1238,7 @@ form.addEventListener("submit", async (e) => {
     }
   } catch (err) {
     setLoading(false);
-    return toast(String(err.message || err).slice(0, 180), "error");
+    return toast(friendlyError(err).slice(0, 180), "error");
   }
 
   setLoading(false);
@@ -1291,7 +1318,7 @@ $("#downloadBtn").addEventListener("click", async () => {
   try {
     // جلب الملف عبر الخادم (CORS مسموح) إلى blob، ثم تحميله من رابط محلي
     // (blob:) حتى لا ينتقل المتصفح إلى صفحة الاستضافة (مهم على iOS).
-    const res = await fetch(href);
+    const res = await fetchRetry(href);
     if (!res.ok) {
       let detail = "HTTP " + res.status;
       try { const b = await res.json(); if (b && b.detail) detail = b.detail; } catch { /* ignore */ }
@@ -1328,7 +1355,7 @@ $("#downloadBtn").addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
     toast("بدأ التحميل…");
   } catch (err) {
-    toast(String(err && err.message ? err.message : err).slice(0, 180), "error");
+    toast(friendlyError(err).slice(0, 180), "error");
   } finally {
     setTimeout(() => { button.disabled = false; button.innerHTML = originalHtml; }, 2500);
   }
